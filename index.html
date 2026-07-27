@@ -1,0 +1,580 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Verita - LATAM Identity Verification</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.15);
+            max-width: 800px;
+            width: 100%;
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 40px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2.5rem;
+            margin-bottom: 8px;
+            font-weight: 700;
+        }
+
+        .header p {
+            opacity: 0.9;
+            font-size: 1.1rem;
+        }
+
+        .badge {
+            display: inline-block;
+            background: rgba(255, 255, 255, 0.2);
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            margin-top: 12px;
+        }
+
+        .content {
+            padding: 40px;
+        }
+
+        .upload-area {
+            border: 3px dashed #cbd5e0;
+            border-radius: 12px;
+            padding: 60px 20px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s;
+            background: #f7fafc;
+        }
+
+        .upload-area:hover,
+        .upload-area.dragover {
+            border-color: #667eea;
+            background: #edf2f7;
+        }
+
+        .upload-icon {
+            font-size: 3rem;
+            margin-bottom: 16px;
+        }
+
+        .upload-text {
+            color: #4a5568;
+            font-size: 1.1rem;
+            margin-bottom: 8px;
+        }
+
+        .upload-hint {
+            color: #718096;
+            font-size: 0.9rem;
+        }
+
+        #fileInput {
+            display: none;
+        }
+
+        .preview {
+            display: none;
+            margin-top: 20px;
+            text-align: center;
+        }
+
+        .preview img {
+            max-width: 100%;
+            max-height: 400px;
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+        }
+
+        .actions {
+            display: flex;
+            gap: 12px;
+            margin-top: 20px;
+        }
+
+        .btn {
+            flex: 1;
+            padding: 14px 24px;
+            border: none;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-family: inherit;
+        }
+
+        .btn-primary {
+            background: #667eea;
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: #5a67d8;
+        }
+
+        .btn-primary:disabled {
+            background: #cbd5e0;
+            cursor: not-allowed;
+        }
+
+        .btn-secondary {
+            background: #e2e8f0;
+            color: #4a5568;
+        }
+
+        .btn-secondary:hover {
+            background: #cbd5e0;
+        }
+
+        .result {
+            display: none;
+            margin-top: 30px;
+            padding: 24px;
+            border-radius: 12px;
+            background: #f7fafc;
+        }
+
+        .result.success {
+            background: #f0fff4;
+            border: 2px solid #48bb78;
+        }
+
+        .result.rejected {
+            background: #fff5f5;
+            border: 2px solid #f56565;
+        }
+
+        .result-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 16px;
+        }
+
+        .result-status {
+            font-size: 1.5rem;
+            font-weight: 700;
+        }
+
+        .result.success .result-status {
+            color: #2f855a;
+        }
+
+        .result.rejected .result-status {
+            color: #c53030;
+        }
+
+        .confidence-badge {
+            padding: 6px 12px;
+            border-radius: 6px;
+            font-weight: 600;
+            font-size: 0.9rem;
+        }
+
+        .result.success .confidence-badge {
+            background: #c6f6d5;
+            color: #22543d;
+        }
+
+        .result.rejected .confidence-badge {
+            background: #fed7d7;
+            color: #742a2a;
+        }
+
+        .probabilities {
+            margin-top: 20px;
+        }
+
+        .prob-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 8px 0;
+            border-bottom: 1px solid #e2e8f0;
+        }
+
+        .prob-name {
+            color: #4a5568;
+        }
+
+        .prob-bar {
+            flex: 1;
+            margin: 0 12px;
+            height: 8px;
+            background: #e2e8f0;
+            border-radius: 4px;
+            overflow: hidden;
+        }
+
+        .prob-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #667eea, #764ba2);
+            transition: width 0.5s;
+        }
+
+        .prob-value {
+            font-weight: 600;
+            color: #2d3748;
+            min-width: 55px;
+            text-align: right;
+        }
+
+        .metadata {
+            margin-top: 16px;
+            padding-top: 16px;
+            border-top: 1px solid #e2e8f0;
+            display: flex;
+            justify-content: space-between;
+            color: #718096;
+            font-size: 0.85rem;
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 40px;
+        }
+
+        .spinner {
+            border: 4px solid #e2e8f0;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 16px;
+        }
+
+        @keyframes spin {
+            0% {
+                transform: rotate(0deg);
+            }
+
+            100% {
+                transform: rotate(360deg);
+            }
+        }
+
+        .footer {
+            padding: 20px 40px;
+            background: #f7fafc;
+            text-align: center;
+            color: #718096;
+            font-size: 0.9rem;
+        }
+
+        .footer a {
+            color: #667eea;
+            text-decoration: none;
+        }
+
+        .footer a:hover {
+            text-decoration: underline;
+        }
+
+        .error {
+            background: #fed7d7;
+            color: #742a2a;
+            padding: 12px 16px;
+            border-radius: 8px;
+            margin-top: 16px;
+            display: none;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🇨🇴 Attest AI Labs</h1>
+            <p>AI-native identity verification for LATAM</p>
+            <div class="badge">🚧 Building in public • Week 4</div>
+        </div>
+
+        <div class="content">
+            <div id="uploadArea" class="upload-area">
+                <div class="upload-icon">📄</div>
+                <div class="upload-text">Click or drag a document image</div>
+                <div class="upload-hint">Supports Colombian CC, CE, Passport, DL and Mexican INE, Passport</div>
+                <input type="file" id="fileInput" accept="image/jpeg,image/png,image/jpg">
+            </div>
+
+            <div id="preview" class="preview">
+                <img id="previewImg" alt="Preview">
+                <div class="actions">
+                    <button class="btn btn-primary" id="verifyBtn">
+                        Verify Document
+                    </button>
+                    <button class="btn btn-secondary" id="resetBtn">
+                        Choose Different Image
+                    </button>
+                </div>
+            </div>
+
+            <div id="loading" class="loading">
+                <div class="spinner"></div>
+                <div>Analyzing document...</div>
+            </div>
+
+            <div id="error" class="error"></div>
+
+            <div id="result" class="result">
+                <div class="result-header">
+                    <div class="result-status" id="resultStatus"></div>
+                    <div class="confidence-badge" id="confidenceBadge"></div>
+                </div>
+                <div id="resultDetail"></div>
+
+                <div class="probabilities" id="probabilities"></div>
+
+                <div class="metadata">
+                    <span id="processingTime"></span>
+                    <span id="modelVersion"></span>
+                </div>
+            </div>
+        </div>
+
+        <div class="footer">
+            <p>
+                Built by <a href="https://www.linkedin.com/in/julian-e-gomez-8752096b/" target="_blank">Julian Silva</a> •
+                <a href="https://egozjulian-attest-ai-labs.hf.space/docs/" target="_blank">API Docs</a> •
+                <a href="https://github.com/egozjulian" target="_blank">GitHub</a>
+            </p>
+        </div>
+    </div>
+
+    <script>
+        // ============================================
+        // Configuration
+        // ============================================
+
+        // REPLACE with your actual HF Space URL
+        const API_URL = 'https://egozjulian-attest-ai-labs.hf.space';
+
+        // Nice display names for classes
+        const CLASS_DISPLAY_NAMES = {
+            'colombian_cc': '🇨🇴 Colombian CC',
+            'colombian_ce': '🇨🇴 Colombian CE',
+            'colombian_passport': '🇨🇴 Colombian Passport',
+            'colombian_driver_license': '🇨🇴 Colombian DL',
+            'mexican_ine': '🇲🇽 Mexican INE',
+            'mexican_passport': '🇲🇽 Mexican Passport',
+            'not_an_id': '❌ Not an ID'
+        };
+
+        // ============================================
+        // DOM Elements
+        // ============================================
+
+        const uploadArea = document.getElementById('uploadArea');
+        const fileInput = document.getElementById('fileInput');
+        const preview = document.getElementById('preview');
+        const previewImg = document.getElementById('previewImg');
+        const verifyBtn = document.getElementById('verifyBtn');
+        const resetBtn = document.getElementById('resetBtn');
+        const loading = document.getElementById('loading');
+        const result = document.getElementById('result');
+        const errorDiv = document.getElementById('error');
+
+        let selectedFile = null;
+
+        // ============================================
+        // Event Listeners
+        // ============================================
+
+        // Click upload area to open file picker
+        uploadArea.addEventListener('click', () => fileInput.click());
+
+        // File selection
+        fileInput.addEventListener('change', handleFileSelect);
+
+        // Drag and drop
+        uploadArea.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            uploadArea.classList.add('dragover');
+        });
+
+        uploadArea.addEventListener('dragleave', () => {
+            uploadArea.classList.remove('dragover');
+        });
+
+        uploadArea.addEventListener('drop', (e) => {
+            e.preventDefault();
+            uploadArea.classList.remove('dragover');
+            if (e.dataTransfer.files.length > 0) {
+                handleFile(e.dataTransfer.files[0]);
+            }
+        });
+
+        verifyBtn.addEventListener('click', verifyDocument);
+        resetBtn.addEventListener('click', reset);
+
+        // ============================================
+        // Functions
+        // ============================================
+
+        function handleFileSelect(e) {
+            if (e.target.files.length > 0) {
+                handleFile(e.target.files[0]);
+            }
+        }
+
+        function handleFile(file) {
+            // Validate
+            if (!file.type.startsWith('image/')) {
+                showError('Please upload an image file');
+                return;
+            }
+
+            if (file.size > 10 * 1024 * 1024) {
+                showError('File too large. Maximum size: 10MB');
+                return;
+            }
+
+            hideError();
+            selectedFile = file;
+
+            // Show preview
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                previewImg.src = e.target.result;
+                uploadArea.style.display = 'none';
+                preview.style.display = 'block';
+                result.style.display = 'none';
+            };
+            reader.readAsDataURL(file);
+        }
+
+        async function verifyDocument() {
+            if (!selectedFile) return;
+
+            hideError();
+            verifyBtn.disabled = true;
+            loading.style.display = 'block';
+            result.style.display = 'none';
+
+            try {
+                const formData = new FormData();
+                formData.append('file', selectedFile);
+
+                const response = await fetch(`${API_URL}/v1/verify/document`, {
+                    method: 'POST',
+                   
+                    body: formData
+                });
+
+                if (!response.ok) {
+                    throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+                }
+
+                const data = await response.json();
+                displayResult(data);
+
+            } catch (error) {
+                showError(`Verification failed: ${error.message}`);
+            } finally {
+                verifyBtn.disabled = false;
+                loading.style.display = 'none';
+            }
+        }
+
+        function displayResult(data) {
+            const isValid = data.is_valid_document;
+            const displayName = CLASS_DISPLAY_NAMES[data.predicted_class] || data.predicted_class;
+
+            // Set styling
+            result.className = 'result ' + (isValid ? 'success' : 'rejected');
+
+            // Header
+            document.getElementById('resultStatus').textContent =
+                isValid ? `✅ Verified: ${displayName}` : `❌ Rejected: ${displayName}`;
+
+            document.getElementById('confidenceBadge').textContent =
+                `${(data.confidence * 100).toFixed(1)}% confident`;
+
+            // Detail
+            document.getElementById('resultDetail').innerHTML = isValid
+                ? `<p>Document classified as <strong>${displayName}</strong> with high confidence.</p>`
+                : `<p>Document does not meet verification criteria. Confidence below threshold or not an ID.</p>`;
+
+            // Probabilities
+            const probsDiv = document.getElementById('probabilities');
+            probsDiv.innerHTML = '<h4 style="margin-bottom: 12px; color: #2d3748;">All class probabilities:</h4>';
+
+            // Sort by probability descending
+            const sortedProbs = Object.entries(data.all_probabilities)
+                .sort(([, a], [, b]) => b - a);
+
+            sortedProbs.forEach(([className, prob]) => {
+                const displayName = CLASS_DISPLAY_NAMES[className] || className;
+                const percentage = (prob * 100).toFixed(1);
+
+                probsDiv.innerHTML += `
+                    <div class="prob-item">
+                        <div class="prob-name" style="min-width: 200px;">${displayName}</div>
+                        <div class="prob-bar">
+                            <div class="prob-fill" style="width: ${percentage}%"></div>
+                        </div>
+                        <div class="prob-value">${percentage}%</div>
+                    </div>
+                `;
+            });
+
+            // Metadata
+            document.getElementById('processingTime').textContent =
+                `⚡ ${data.processing_time_ms.toFixed(1)}ms`;
+            document.getElementById('modelVersion').textContent =
+                `Model: ${data.model_version}`;
+
+            result.style.display = 'block';
+        }
+
+        function reset() {
+            selectedFile = null;
+            fileInput.value = '';
+            uploadArea.style.display = 'block';
+            preview.style.display = 'none';
+            result.style.display = 'none';
+            hideError();
+        }
+
+        function showError(message) {
+            errorDiv.textContent = message;
+            errorDiv.style.display = 'block';
+        }
+
+        function hideError() {
+            errorDiv.style.display = 'none';
+        }
+    </script>
+</body>
+
+</html>
